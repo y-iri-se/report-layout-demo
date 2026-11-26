@@ -1,0 +1,38 @@
+# =====================================================================
+# デモ環境：アプリ＋PostgreSQL をまとめて起動する
+#   起動： docker compose up --build   → ブラウザで http://localhost:8080/reports
+#   停止： docker compose down
+#
+#   ・アプリは demo プロファイルで動く。起動するたびに DB を作り直し、サンプルデータ（001・002）に戻る
+#   ・DB はこのファイルの中だけで使うデモ用。パスワードもデモ用の値で、外（PC）からは接続できない
+#     （db にポートを公開していないので、アプリのコンテナからしか届かない）
+#   ・Eclipse でアプリを動かしているときは 8080 番がぶつかるので、先に止めておく
+# =====================================================================
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: reportdemo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+    # DB が接続を受け付けられる状態になったかを確かめる（app はこれを待ってから起動する）
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d reportdemo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    # 公開先（Render の無料枠）と同じメモリ 512MB で動かし、手元でもメモリ不足に気づけるようにする
+    mem_limit: 512m
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      DB_URL: jdbc:postgresql://db:5432/reportdemo   # 「db」はこのファイルのサービス名
+      DB_USERNAME: demo
+      DB_PASSWORD: demo
+    depends_on:
+      db:
+        condition: service_healthy

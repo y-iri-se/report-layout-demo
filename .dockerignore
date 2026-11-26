@@ -1,0 +1,12 @@
+# Docker のビルドに渡さないもの（イメージを小さくし、秘密の情報を入れないため）
+target/
+.git/
+.settings/
+.classpath
+.project
+.factorypath
+.idea/
+.vscode/
+
+# パスワードを含むローカル設定は、イメージに入れない（Docker では環境変数で渡す）
+src/main/resources/application-local.properties

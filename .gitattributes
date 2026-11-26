@@ -1,0 +1,14 @@
+# 改行コードの決まり（Windows と Linux のどちらで取り出しても壊れないように）
+#   ・ふつうのテキストは Git が自動で判断する（リポジトリの中は LF でそろえる）
+#   ・Linux（Docker・Render）で動かすスクリプトは、Windows で取り出しても必ず LF にする
+#     （CRLF になると「/bin/sh^M: bad interpreter」でビルドが失敗する）
+#   ・Windows 用のスクリプトは CRLF にする
+* text=auto
+mvnw text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+
+# 中身を書き換えてはいけないファイル（改行の変換をしない）
+*.ttf binary
+*.jar binary
+*.png binary

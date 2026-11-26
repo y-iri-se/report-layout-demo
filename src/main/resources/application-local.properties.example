@@ -1,0 +1,11 @@
+# =====================================================================
+# ローカル（Eclipse で動かすとき）の設定のひな形
+#   ・このファイルをコピーして application-local.properties という名前にし、自分の DB に合わせて書き換える
+#   ・application-local.properties は Git に上げない（.gitignore に登録済み）
+# =====================================================================
+spring.datasource.url=jdbc:postgresql://localhost:5432/sampledb
+spring.datasource.username=postgres
+spring.datasource.password=ここに自分のパスワード
+
+# 実行された SQL をコンソールに出す（開発中だけ）
+spring.jpa.show-sql=true

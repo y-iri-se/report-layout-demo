@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>帳票出力業務</title>
+	<!-- 画面デザイン（static/css/report.css） -->
+	<link rel="stylesheet" th:href="@{/css/report.css}">
+</head>
+<body>
+
+	<!-- ===== ヘッダー ===== -->
+	<header class="app-header">
+		<h1>帳票出力業務</h1>
+		<p>帳票レイアウトの確認・編集・PDF 出力を行います</p>
+	</header>
+
+	<main class="container">
+
+		<!-- ===== 操作バー ===== -->
+		<div class="card toolbar">
+			<label for="reportSelect">対象帳票</label>
+			<!-- option は report.js が /api/reports から取得して追加する -->
+			<select id="reportSelect"></select>
+			<button type="button" id="searchBtn" class="btn btn-primary">検索</button>
+			<span id="dirtyBadge" class="badge" hidden>未保存の変更あり</span>
+			<span id="overflowBadge" class="badge warn" hidden>余白からはみ出しています</span>
+
+			<span class="spacer"></span>   <!-- ← ここから右側に寄せる -->
+
+			<button type="button" id="createBtn" class="btn">新規作成</button>
+			<button type="button" id="registBtn" class="btn" disabled>登録</button>
+			<button type="button" id="printBtn"  class="btn" disabled>印刷</button>
+		</div>
+
+		<!-- ===== 作業エリア（左：キャンバス / 右：プロパティ） ===== -->
+		<div class="workspace">
+
+			<section class="canvas-area">
+				<!-- Konva はこの div の中に canvas を自動で作る -->
+				<div id="canvas" class="paper"></div>
+				<p id="emptyMessage" class="empty">対象帳票を選んで検索してください</p>
+			</section>
+
+			<aside class="card panel">
+				<div class="panel-head">
+					<h2>プロパティ</h2>
+					<span id="selectionLabel" class="chip muted">未選択</span>
+				</div>
+
+				<!-- 部品の追加・削除 -->
+				<div class="panel-actions">
+					<button type="button" id="addTextBtn" class="btn btn-sm" disabled>＋ 文字</button>
+					<button type="button" id="addLineBtn" class="btn btn-sm" disabled>＋ 線</button>
+					<button type="button" id="addQrBtn" class="btn btn-sm" disabled>＋ QR</button>
+					<button type="button" id="addBarcodeBtn" class="btn btn-sm" disabled>＋ バーコード</button>
+					<button type="button" id="deleteBtn" class="btn btn-sm btn-danger" disabled>削除</button>
+				</div>
+
+				<!-- 選択中の部品の値。部品の種類に合わない項目は自動で入力不可になる -->
+				<div class="prop-grid">
+					<label for="propItemType">種別</label>
+					<select id="propItemType" disabled>
+						<option value="H1">H1（ヘッダー）</option>
+						<option value="H2">H2（ヘッダー）</option>
+						<option value="H3">H3（ヘッダー）</option>
+						<option value="B1">B1（ボディ）</option>
+						<option value="B2">B2（ボディ）</option>
+						<option value="B3">B3（ボディ）</option>
+						<!-- 下は表示専用（文字の種別を線などに変えることはできない） -->
+						<option value="F" disabled>F（用紙設定）</option>
+						<option value="L" disabled>L（線）</option>
+						<option value="CS" disabled>CS（繰り返し）</option>
+						<option value="CE" disabled>CE（繰り返し終了）</option>
+						<option value="QR" disabled>QR（QR コード）</option>
+						<option value="BC" disabled>BC（バーコード）</option>
+					</select>
+
+					<label for="propCodeFormat">コードの種類</label>
+					<select id="propCodeFormat" disabled>
+						<option value="code128">CODE128（英数字）</option>
+						<option value="ean13">JAN（EAN-13・数字12〜13桁）</option>
+					</select>
+
+					<label for="propValueType">値の種類</label>
+					<select id="propValueType" disabled>
+						<option value="f">固定値</option>
+						<option value="v">変数</option>
+					</select>
+
+					<label for="propOutValue">出力値</label>
+					<input type="text" id="propOutValue" disabled>
+
+					<label for="propX">座標 x</label>
+					<input type="number" id="propX" step="0.5" disabled>
+
+					<label for="propY">座標 y</label>
+					<input type="number" id="propY" step="0.5" disabled>
+
+					<label for="propX2">終点 x2</label>
+					<input type="number" id="propX2" step="0.5" disabled>
+
+					<label for="propY2">終点 y2</label>
+					<input type="number" id="propY2" step="0.5" disabled>
+
+					<label for="propJustify">均等割り</label>
+					<input type="number" id="propJustify" step="0.1" min="0" disabled>
+
+					<label for="propFontName">フォント</label>
+					<select id="propFontName" disabled>
+						<option value="MS明朝">MS明朝</option>
+						<option value="MSゴシック">MSゴシック</option>
+					</select>
+
+					<label for="propFontSize">フォントサイズ</label>
+					<input type="number" id="propFontSize" step="0.5" min="1" disabled>
+
+					<span class="prop-label">太字</span>
+					<label class="check" for="propBold">
+						<input type="checkbox" id="propBold" disabled> 太字にする
+					</label>
+
+					<label for="propLinewidth">ライン幅</label>
+					<input type="number" id="propLinewidth" step="0.1" min="0" disabled>
+
+					<label for="propMargin">余白</label>
+					<input type="text" id="propMargin" placeholder="上,下,左,右" disabled>
+
+					<label for="propRepeatCount">繰り返し回数</label>
+					<input type="text" id="propRepeatCount" placeholder="上,下,左,右" disabled>
+				</div>
+
+				<p class="hint">
+					部品をクリックで選択、ドラッグで移動（0.5mm 単位）。<br>
+					線は両端の ○、繰り返し枠は右下の □ をドラッグすると形を変えられます。<br>
+					キーボード：矢印で 0.5mm 移動（Shift で 5mm）、Delete で削除。<br>
+					座標は余白（点線の枠）の左上からの距離です。<br>
+					繰り返しで増える部分は薄く表示されます（編集は元の部品で）。<br>
+					均等割りは「文字サイズ何文字分の幅」に文字を並べます。<br>
+					QR・バーコードは出力値を変換し、右下の □ で大きさを変えられます。<br>
+					変更は「登録」するまで DB・PDF には反映されません。
+				</p>
+			</aside>
+		</div>
+	</main>
+
+	<!-- 登録結果などのお知らせ（右下に数秒表示） -->
+	<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+	<!-- script は body の最後に置く（HTML の部品ができてから JS を動かすため）
+	     ① Konva 本体 → ② 自作 JS の順。②は①の Konva を使うので順番が大事 -->
+	<script th:src="@{/js/lib/konva/konva.min.js}"></script>
+	<script th:src="@{/js/report.js}"></script>
+</body>
+</html>
