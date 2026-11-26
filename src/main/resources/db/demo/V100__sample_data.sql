@@ -95,47 +95,60 @@ VALUES
 	('001', 63, 'H3', 'f',  '※この帳票はデモ用のサンプルです。会社名・番号・URLはすべて架空のものです。', 0, NULL, 271, NULL, NULL, 'MS明朝', 7, NULL, NULL, NULL, NULL);
 
 -- ---------------------------------------------------------------------
--- 002：社員名簿（一覧表の繰り返し・均等割りの見出し）
---   余白 10mm → 描ける範囲は 幅 190mm × 高さ 277mm
+-- 002：社員名簿（A4 横。列の多い一覧表の繰り返し・均等割りの見出し）
+--   用紙設定（F）の format = 'landscape' で A4 横
+--   余白 10mm → 描ける範囲は 幅 277mm × 高さ 190mm
 -- ---------------------------------------------------------------------
 INSERT INTO report_layouts
 	(report_id, line_no, item_type, value_type, outvalue, x, x2, y, y2, justify, font_name, font_size, format, linewidth, margin, repeat_count)
 VALUES
-	('002',  1, 'F',  NULL, NULL,                NULL, NULL, NULL, NULL, NULL, NULL,    NULL, NULL,   NULL, '10,10,10,10', NULL),
+	('002',  1, 'F',  NULL, NULL,                NULL, NULL, NULL, NULL, NULL, NULL,    NULL, 'landscape', NULL, '10,10,10,10', NULL),
 	-- 表題と条件
-	('002',  2, 'H1', 'f',  '社員名簿',          76,   NULL, 5,    NULL, 6,    'MS明朝', 18,   'bold', NULL, NULL, NULL),
-	('002',  3, 'L',  NULL, NULL,                70,   120,  15,   15,   NULL, NULL,    NULL, NULL,   0.8,  NULL, NULL),
+	('002',  2, 'H1', 'f',  '社員名簿',          119.5, NULL, 5,   NULL, 6,    'MS明朝', 18,   'bold', NULL, NULL, NULL),
+	('002',  3, 'L',  NULL, NULL,                113,  164,  15,   15,   NULL, NULL,    NULL, NULL,   0.8,  NULL, NULL),
 	('002',  4, 'H3', 'f',  '対象部署',          0,    NULL, 20,   NULL, 5,    'MS明朝', 9,    NULL,   NULL, NULL, NULL),
 	('002',  5, 'B1', 'v',  'targetDept',        18,   NULL, 20,   NULL, NULL, 'MS明朝', 9,    NULL,   NULL, NULL, NULL),
-	('002',  6, 'H3', 'f',  '作成日',            140,  NULL, 20,   NULL, 4,    'MS明朝', 9,    NULL,   NULL, NULL, NULL),
-	('002',  7, 'B1', 'v',  'createdDate',       155,  NULL, 20,   NULL, NULL, 'MS明朝', 9,    NULL,   NULL, NULL, NULL),
-	-- 見出し
-	('002',  8, 'L',  NULL, NULL,                0,    190,  26,   26,   NULL, NULL,    NULL, NULL,   0.5,  NULL, NULL),
+	('002',  6, 'H3', 'f',  '作成日',            225,  NULL, 20,   NULL, 4,    'MS明朝', 9,    NULL,   NULL, NULL, NULL),
+	('002',  7, 'B1', 'v',  'createdDate',       240,  NULL, 20,   NULL, NULL, 'MS明朝', 9,    NULL,   NULL, NULL, NULL),
+	-- 見出し（9列）
+	('002',  8, 'L',  NULL, NULL,                0,    277,  26,   26,   NULL, NULL,    NULL, NULL,   0.5,  NULL, NULL),
 	('002',  9, 'H2', 'f',  'No',                3,    NULL, 28,   NULL, NULL, 'MS明朝', 10,   'bold', NULL, NULL, NULL),
 	('002', 10, 'H2', 'f',  '社員番号',          14,   NULL, 28,   NULL, 5,    'MS明朝', 10,   'bold', NULL, NULL, NULL),
-	('002', 11, 'H2', 'f',  '氏名',              44,   NULL, 28,   NULL, 6,    'MS明朝', 10,   'bold', NULL, NULL, NULL),
-	('002', 12, 'H2', 'f',  '所属',              94,   NULL, 28,   NULL, 6,    'MS明朝', 10,   'bold', NULL, NULL, NULL),
-	('002', 13, 'H2', 'f',  '入社日',            154,  NULL, 28,   NULL, 5,    'MS明朝', 10,   'bold', NULL, NULL, NULL),
-	('002', 14, 'L',  NULL, NULL,                0,    190,  34,   34,   NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
-	-- 明細（1行 8mm × 20行）
-	('002', 15, 'CS', NULL, NULL,                0,    190,  34,   42,   NULL, NULL,    NULL, NULL,   NULL, NULL, '0,20,0,0'),
-	('002', 16, 'B1', 'v',  'no',                3,    NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
-	('002', 17, 'B1', 'v',  'employeeNo',        14,   NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
-	('002', 18, 'B1', 'v',  'employeeName',      44,   NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
-	('002', 19, 'B1', 'v',  'department',        94,   NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
-	('002', 20, 'B1', 'v',  'joinDate',          154,  NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
-	('002', 21, 'L',  NULL, NULL,                0,    190,  42,   42,   NULL, NULL,    NULL, NULL,   0.1,  NULL, NULL),
-	('002', 22, 'CE', NULL, NULL,                NULL, NULL, NULL, NULL, NULL, NULL,    NULL, NULL,   NULL, NULL, NULL),
-	-- 縦線・下線（34 + 8 × 20 = 194）
-	('002', 23, 'L',  NULL, NULL,                0,    0,    26,   194,  NULL, NULL,    NULL, NULL,   0.5,  NULL, NULL),
-	('002', 24, 'L',  NULL, NULL,                12,   12,   26,   194,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
-	('002', 25, 'L',  NULL, NULL,                42,   42,   26,   194,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
-	('002', 26, 'L',  NULL, NULL,                92,   92,   26,   194,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
-	('002', 27, 'L',  NULL, NULL,                152,  152,  26,   194,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
-	('002', 28, 'L',  NULL, NULL,                190,  190,  26,   194,  NULL, NULL,    NULL, NULL,   0.5,  NULL, NULL),
-	('002', 29, 'L',  NULL, NULL,                0,    190,  194,  194,  NULL, NULL,    NULL, NULL,   0.5,  NULL, NULL),
+	('002', 11, 'H2', 'f',  '氏名',              40,   NULL, 28,   NULL, 6,    'MS明朝', 10,   'bold', NULL, NULL, NULL),
+	('002', 12, 'H2', 'f',  'フリガナ',          77,   NULL, 28,   NULL, 6,    'MS明朝', 10,   'bold', NULL, NULL, NULL),
+	('002', 13, 'H2', 'f',  '所属',              117,  NULL, 28,   NULL, 6,    'MS明朝', 10,   'bold', NULL, NULL, NULL),
+	('002', 14, 'H2', 'f',  '役職',              162,  NULL, 28,   NULL, 4,    'MS明朝', 10,   'bold', NULL, NULL, NULL),
+	('002', 15, 'H2', 'f',  '入社日',            187,  NULL, 28,   NULL, 5,    'MS明朝', 10,   'bold', NULL, NULL, NULL),
+	('002', 16, 'H2', 'f',  '内線',              212,  NULL, 28,   NULL, 3,    'MS明朝', 10,   'bold', NULL, NULL, NULL),
+	('002', 17, 'H2', 'f',  'メールアドレス',    230,  NULL, 28,   NULL, NULL, 'MS明朝', 10,   'bold', NULL, NULL, NULL),
+	('002', 18, 'L',  NULL, NULL,                0,    277,  34,   34,   NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
+	-- 明細（1行 8mm × 18行）
+	('002', 19, 'CS', NULL, NULL,                0,    277,  34,   42,   NULL, NULL,    NULL, NULL,   NULL, NULL, '0,18,0,0'),
+	('002', 20, 'B1', 'v',  'no',                3,    NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
+	('002', 21, 'B1', 'v',  'empNo',             14,   NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
+	('002', 22, 'B1', 'v',  'employeeName',      40,   NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
+	('002', 23, 'B1', 'v',  'kana',              77,   NULL, 36.5, NULL, NULL, 'MS明朝', 9,    NULL,   NULL, NULL, NULL),
+	('002', 24, 'B1', 'v',  'department',        117,  NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
+	('002', 25, 'B1', 'v',  'position',          162,  NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
+	('002', 26, 'B1', 'v',  'joinDate',          187,  NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
+	('002', 27, 'B1', 'v',  'ext',               212,  NULL, 36,   NULL, NULL, 'MS明朝', 10,   NULL,   NULL, NULL, NULL),
+	('002', 28, 'B1', 'v',  'email',             230,  NULL, 36.5, NULL, NULL, 'MS明朝', 9,    NULL,   NULL, NULL, NULL),
+	('002', 29, 'L',  NULL, NULL,                0,    277,  42,   42,   NULL, NULL,    NULL, NULL,   0.1,  NULL, NULL),
+	('002', 30, 'CE', NULL, NULL,                NULL, NULL, NULL, NULL, NULL, NULL,    NULL, NULL,   NULL, NULL, NULL),
+	-- 縦線・下線（34 + 8 × 18 = 178）
+	('002', 31, 'L',  NULL, NULL,                0,    0,    26,   178,  NULL, NULL,    NULL, NULL,   0.5,  NULL, NULL),
+	('002', 32, 'L',  NULL, NULL,                12,   12,   26,   178,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
+	('002', 33, 'L',  NULL, NULL,                38,   38,   26,   178,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
+	('002', 34, 'L',  NULL, NULL,                75,   75,   26,   178,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
+	('002', 35, 'L',  NULL, NULL,                115,  115,  26,   178,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
+	('002', 36, 'L',  NULL, NULL,                160,  160,  26,   178,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
+	('002', 37, 'L',  NULL, NULL,                185,  185,  26,   178,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
+	('002', 38, 'L',  NULL, NULL,                210,  210,  26,   178,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
+	('002', 39, 'L',  NULL, NULL,                228,  228,  26,   178,  NULL, NULL,    NULL, NULL,   0.3,  NULL, NULL),
+	('002', 40, 'L',  NULL, NULL,                277,  277,  26,   178,  NULL, NULL,    NULL, NULL,   0.5,  NULL, NULL),
+	('002', 41, 'L',  NULL, NULL,                0,    277,  178,  178,  NULL, NULL,    NULL, NULL,   0.5,  NULL, NULL),
 	-- 注意書き
-	('002', 30, 'H3', 'f',  '※この帳票はデモ用のサンプルです。', 0, NULL, 198, NULL, NULL, 'MS明朝', 7, NULL, NULL, NULL, NULL);
+	('002', 42, 'H3', 'f',  '※この帳票はデモ用のサンプルです。', 0, NULL, 182, NULL, NULL, 'MS明朝', 7, NULL, NULL, NULL, NULL);
 
 -- ---------------------------------------------------------------------
 -- 003：宛名ラベル（A4 10面 = 2列 × 5段。1面 86.4mm × 50.8mm）
