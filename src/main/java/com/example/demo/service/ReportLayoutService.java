@@ -82,6 +82,10 @@ public class ReportLayoutService {
 			switch (r.itemType()) {
 			case "F" -> {
 				formatCount++;
+				// F の format は用紙の向き：空（A4 縦）か "landscape"（A4 横）だけ受け付ける
+				if (r.format() != null && !"landscape".equals(r.format())) {
+					errorsList.add(i + 1 + "行目：" + "用紙の向きは A4 縦か A4 横を選んでください。");
+				}
 			}
 			case "CS" -> {
 				if (!repeatFlg) {

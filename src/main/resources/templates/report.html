@@ -123,6 +123,12 @@
 					<label for="propLinewidth">ライン幅</label>
 					<input type="number" id="propLinewidth" step="0.1" min="0" disabled>
 
+					<label for="propOrientation">用紙の向き</label>
+					<select id="propOrientation" disabled>
+						<option value="portrait">A4 縦</option>
+						<option value="landscape">A4 横</option>
+					</select>
+
 					<label for="propMargin">余白</label>
 					<input type="text" id="propMargin" placeholder="上,下,左,右" disabled>
 
@@ -135,6 +141,7 @@
 					線は両端の ○、繰り返し枠は右下の □ をドラッグすると形を変えられます。<br>
 					キーボード：矢印で 0.5mm 移動（Shift で 5mm）、Delete で削除。<br>
 					座標は余白（点線の枠）の左上からの距離です。<br>
+					用紙の向き（A4 縦・横）と余白は、点線の枠をクリックして変えられます。<br>
 					繰り返しで増える部分は薄く表示されます（編集は元の部品で）。<br>
 					均等割りは「文字サイズ何文字分の幅」に文字を並べます。<br>
 					QR・バーコードは出力値を変換し、右下の □ で大きさを変えられます。<br>

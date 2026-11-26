@@ -24,8 +24,11 @@
 // =====================================================================
 
 // ===== 設定値 =====
-const PAPER_WIDTH_MM = 210;   // A4 の幅
-const PAPER_HEIGHT_MM = 297;  // A4 の高さ
+// 用紙の大きさ（mm）。用紙設定（F）の format が 'landscape' なら A4 横、それ以外（空）は A4 縦
+//   drawContent で毎回、今の用紙設定に合わせて入れ直す
+const A4 = { short: 210, long: 297 };
+let PAPER_WIDTH_MM = A4.short;
+let PAPER_HEIGHT_MM = A4.long;
 const SCALE = 3;              // 1mm を何 px で表示するか（210mm → 630px）
 const DEFAULT_FONT_PT = 10.5; // フォントサイズ未指定のとき
 const SNAP_MM = 0.5;          // ドラッグ・矢印キーで動かす単位
@@ -104,12 +107,13 @@ const props = {
 	codeFormat: $('propCodeFormat'),   // DB の format（バーコードの種類）に対応
 	linewidth: $('propLinewidth'),
 	margin: $('propMargin'),
+	orientation: $('propOrientation'),   // DB の format（F のときは用紙の向き）に対応
 	repeatCount: $('propRepeatCount'),
 };
 
 // 部品の種類ごとに、編集できる項目
 const EDITABLE = {
-	F: ['margin'],
+	F: ['orientation', 'margin'],
 	L: ['x', 'y', 'x2', 'y2', 'linewidth'],
 	CS: ['x', 'y', 'x2', 'y2', 'repeatCount'],
 	QR: ['valueType', 'outValue', 'x', 'y', 'x2', 'y2'],
@@ -239,7 +243,7 @@ function createNew() {
 			reportSelect.add(option);
 			reportSelect.value = reportId;
 			emptyMessage.style.display = 'none';
-			showToast(`帳票 ${reportId} を新規作成しました。部品を追加して「登録」してください`);
+			showToast(`帳票 ${reportId} を新規作成しました。部品を追加して「登録」してください\n用紙の向き（A4 縦・横）は、点線の枠（用紙設定）を選ぶと変えられます`);
 		})
 		.catch(err => {
 			console.error('帳票IDの採番に失敗しました', err);
@@ -320,6 +324,12 @@ function render() {
 
 /** 帳票の中身を描く */
 function drawContent() {
+	// 用紙の向きに合わせて、用紙（キャンバス）の大きさを決め直す
+	const landscape = layouts.find(item => item.itemType === 'F')?.format === 'landscape';
+	PAPER_WIDTH_MM = landscape ? A4.long : A4.short;
+	PAPER_HEIGHT_MM = landscape ? A4.short : A4.long;
+	stage.size({ width: mmToPx(PAPER_WIDTH_MM), height: mmToPx(PAPER_HEIGHT_MM) });
+
 	guideLayer.destroyChildren();
 	contentLayer.destroyChildren();
 	shapeOf = new Map();
@@ -885,6 +895,8 @@ function updatePanel() {
 			input.checked = enabled && selected.format === 'bold';
 		} else if (key === 'codeFormat') {
 			input.value = enabled ? codeFormatOf(selected) : '';
+		} else if (key === 'orientation') {
+			input.value = enabled ? (selected.format === 'landscape' ? 'landscape' : 'portrait') : '';
 		} else if (key === 'itemType') {
 			input.value = selected?.itemType ?? '';   // 線などでも種別は表示だけする
 		} else {
@@ -915,6 +927,9 @@ function applyProp(key, input) {
 		selected.format = input.checked ? 'bold' : null;
 	} else if (key === 'codeFormat') {
 		selected.format = input.value;   // バーコードの種類も format に入れる
+	} else if (key === 'orientation') {
+		// 用紙の向きも format に入れる（縦は空にする＝今までのデータと同じ扱い）
+		selected.format = input.value === 'landscape' ? 'landscape' : null;
 	} else if (input.type === 'number') {
 		if (input.value === '') {
 			if (REQUIRED_NUMBERS.includes(key)) return;   // 入力途中で空のときは反映しない

@@ -38,6 +38,9 @@ public class ReportPdfService {
 
 	private static final float MM_TO_PT = (float) (72 / 25.4);
 
+	/** 用紙設定（F）の format がこの値なら A4 横（空なら A4 縦） */
+	private static final String LANDSCAPE = "landscape";
+
 	private final ReportLayoutService reportLayoutService;
 	private final CodeMatrixService codeMatrixService;
 
@@ -64,9 +67,22 @@ public class ReportPdfService {
 
 		try (PDDocument pdc = new PDDocument();
 				ByteArrayOutputStream bao = new ByteArrayOutputStream();) {
-			PDPage page = new PDPage(PDRectangle.A4); // ① 用紙を作る（PDPage 型）
+			// 用紙設定（F）の行。用紙の向きと余白に使う（F の行がなければ A4 縦・余白なし）
+			ReportLayout layout = reportList.stream()
+					.filter(l -> "F".equals(l.getItemType()))
+					.findFirst()
+					.orElse(null);
+
+			// ① 用紙を作る。F の format が "landscape" なら A4 横（縦の A4 の幅と高さを入れ替える）
+			//    PDRectangle.A4 は縦向き：getWidth() が短い辺、getHeight() が長い辺
+			boolean landscape = layout != null && LANDSCAPE.equals(layout.getFormat());
+			PDRectangle size = landscape
+					? new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth())
+					: PDRectangle.A4;
+			PDPage page = new PDPage(size);
 			pdc.addPage(page); // ② PDF に綴じる
-			float pageHeight = page.getMediaBox().getHeight(); // ③ 高さを取り出す（float 型の別の変数）
+			// ③ 高さを取り出す。向きに合わせた高さになるので、y の反転の計算はそのままで横向きにも使える
+			float pageHeight = page.getMediaBox().getHeight();
 
 			// フォントを読み込む（読み口の InputStream は、読み終わったら try-with-resources で閉じる）
 			PDFont pdfFont;
@@ -75,10 +91,6 @@ public class ReportPdfService {
 			}
 
 			// ④ 余白の補正量（mm）。F の行がない・margin が未設定なら 0（ずらさない）
-			ReportLayout layout = reportList.stream()
-					.filter(l -> "F".equals(l.getItemType()))
-					.findFirst()
-					.orElse(null);
 			float[] margins = parseNumbers(layout == null ? null : layout.getMargin(), 4);
 			float leftM = margins[2]; // 「上,下,左,右」の 3番目
 			float topM = margins[0]; // 「上,下,左,右」の 1番目

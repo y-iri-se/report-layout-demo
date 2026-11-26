@@ -30,10 +30,12 @@ public record ReportLayoutRequest(
 		@Size(max = 50) 
 		String outValue,
 
-		@DecimalMin("0") @DecimalMax("210")
+		// 座標の上限は A4 の長い辺（297mm）。A4 横では x が 297 まで使えるため、x・y とも 297 にしている
+		//   （「どちらの向きでもありえない値」をはじくだけ。用紙からのはみ出しは画面で警告する）
+		@DecimalMin("0") @DecimalMax("297")
 		BigDecimal x,
-		
-		@DecimalMin("0") @DecimalMax("210") 
+
+		@DecimalMin("0") @DecimalMax("297")
 		BigDecimal x2,
 		
 		@DecimalMin("0") @DecimalMax("297")

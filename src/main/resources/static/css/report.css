@@ -103,10 +103,13 @@ input:disabled { background: #f6f7fa; color: var(--muted); }
 	padding: 32px;
 	overflow: auto;
 	display: flex;
-	justify-content: center;
 	min-height: 400px;
 }
 .paper {
+	/* 中央寄せは margin: auto で行う（justify-content: center だと、A4 横のように用紙が枠より
+	   広いとき、左側がはみ出してスクロールでも見えなくなるため） */
+	margin: 0 auto;
+	flex-shrink: 0;
 	background: #fff;
 	box-shadow: 0 10px 30px rgba(15, 23, 42, .15);
 	line-height: 0;           /* canvas の下にできる隙間を消す */
