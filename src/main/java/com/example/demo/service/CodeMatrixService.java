@@ -18,6 +18,9 @@ import com.google.zxing.common.BitMatrix;
 @Service
 public class CodeMatrixService {
 
+	/** 変換できる文字数の上限（report_layouts.outvalue の長さに合わせる） */
+	private static final int MAX_LENGTH = 50;
+
 	/**
 	 * マス目を作る
 	 *  @param itemType "QR" か "BC"
@@ -33,6 +36,10 @@ public class CodeMatrixService {
 	public BitMatrix encode(String itemType, String format, String value) {
 		if (value == null || value.isBlank()) {
 			throw new IllegalArgumentException("出力値を入力してください。");
+		}
+		// 長さの上限（DB の outvalue と同じ 50文字）。API を直接呼ばれて、極端に長い値で重い処理をさせられないように
+		if (value.length() > MAX_LENGTH) {
+			throw new IllegalArgumentException("出力値は " + MAX_LENGTH + " 文字以内で入力してください。");
 		}
 		BarcodeFormat barcodeFormat = switch (itemType) {
 		case "QR" -> BarcodeFormat.QR_CODE;

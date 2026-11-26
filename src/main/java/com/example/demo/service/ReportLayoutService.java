@@ -44,17 +44,17 @@ public class ReportLayoutService {
 
 	/**
 	 * 登録（帳票の行を全部消して、送られた内容で全部登録し直す）
-	 *  ・クラスに readOnly = true が付いているので、このメソッドにだけ
-	 *    @Transactional（readOnly なし）を付けて書き込みを許可する
-	 *  ① validateStructure(requests) を呼ぶ（エラーならここで例外が投げられて終わる）
-	 *  ② Repository の deleteAllByReportId で全削除
-	 *  ③ 空の List<ReportLayout> を用意し、requests を普通の for 文で 1件ずつ回す
-	 *       ・行番号は i + 1（1 から始める）
-	 *       ・toEntity(reportId, 行番号) で変換して List に add
-	 *  ④ Repository の saveAll で全部登録
+	 *  ・クラスに readOnly = true が付いているので、このメソッドにだけ @Transactional を付けて書き込みを許可する
+	 *  ・チェックで誤りがあれば、削除の前に例外で終わる（データは消えない）
+	 *  ・行番号は 1 から振り直す
 	 */
 	@Transactional
 	public void save(String reportId, List<ReportLayoutRequest> requests) {
+		// 帳票ID は「3桁の数字」だけ受け付ける（URL に直接おかしな値を入れて呼ばれたとき、DB でエラーにしないため）
+		//   IllegalArgumentException は ApiExceptionHandler が 400 で返す
+		if (reportId == null || !reportId.matches("\\d{3}")) {
+			throw new IllegalArgumentException("帳票ID は 3桁の数字（001〜999）で指定してください。");
+		}
 		validateStructure(requests);
 		reportLayoutRepository.deleteAllByReportId(reportId);
 		List<ReportLayout> layoutList = new ArrayList<>();
@@ -68,19 +68,9 @@ public class ReportLayoutService {
 
 	/**
 	 * 並び順・必須項目のチェック（@Valid ではチェックできない、行と行の関係を見る）
-	 *  ① エラー文を溜める List<String> と、「今、繰り返しの中か」を表す boolean を用意
-	 *  ② 普通の for 文で 1件ずつ見る（行番号 = i + 1 をエラー文の先頭に付ける。例："3行目：…"）
-	 *       ・item_type ごとに switch
-	 *           F        … 件数を数えておく
-	 *           CS       … すでに中なら「繰り返しの入れ子はできません」、そうでなければ中に入る
-	 *                       x, y, x2, y2 が null でないか / x2 > x, y2 > y か（BigDecimal は compareTo）
-	 *           CE       … 中でなければ「対応する CS がありません」、そうなら外に出る
-	 *           L        … x, y, x2, y2 が null でないか
-	 *           それ以外（H・B）… x, y が null でないか / outValue が空でないか
-	 *  ③ ループのあとで
-	 *       ・F の件数が 1 でなければ「用紙設定（F）は 1件だけ必要です」
-	 *       ・まだ中のままなら「CS に対応する CE がありません」
-	 *  ④ エラー一覧が 1件以上なら LayoutValidationException を投げる
+	 *  ・F（用紙設定）は 1件だけ / CS と CE は対になる（入れ子は不可）
+	 *  ・種別ごとに必要な座標・出力値がそろっているか。QR・バーコードは本当に変換できるか
+	 *  ・誤りは「〇行目：…」の形で全部ためてから、まとめて LayoutValidationException で返す
 	 */
 	private void validateStructure(List<ReportLayoutRequest> requests) {
 		List<String> errorsList = new ArrayList<String>();
@@ -171,11 +161,8 @@ public class ReportLayoutService {
 
 	/**
 	 * 採番（新規作成ボタン用）
-	 *  ① Repository の findMaxReportId を呼ぶ
-	 *  ② null なら "001" を返す
-	 *  ③ null でなければ Integer.parseInt で数値にして +1
-	 *  ④ 999 を超えたら例外（帳票ID は VARCHAR(3) なので入らない）
-	 *  ⑤ String.format("%03d", 数値) で 3桁ゼロ埋めにして返す
+	 *  ・今ある一番大きい帳票ID の次の番号を、3桁ゼロ埋めで返す（1件もなければ "001"）
+	 *  ・999 を超えたら例外（帳票ID は VARCHAR(3) なので入らない）
 	 */
 	public String getNextReportId() {
 		String maxId = reportLayoutRepository.findMaxReportId();

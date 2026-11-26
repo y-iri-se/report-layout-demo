@@ -42,31 +42,17 @@ public class ReportLayoutApiController {
 
 	/**
 	 * 登録   PUT /api/reports/{reportId}/layouts
-	 *  ・アノテーション：@PutMapping("/{reportId}/layouts")
-	 *  ・引数
-	 *      ① @PathVariable String reportId
-	 *      ② @RequestBody @Valid SaveLayoutsRequest request
-	 *         （@RequestBody = JSON を受け取る / @Valid = 1. 2. の入力チェックを実行する）
-	 *  ・処理：Service の save(reportId, request.layouts()) を呼ぶ
-	 *  ・戻り値：ResponseEntity<Void> で、成功なら ResponseEntity.ok().build()
-	 *  ※ @Valid のチェックでエラーがあると、メソッドに入る前に
-	 *     MethodArgumentNotValidException が投げられる（7. で受け取る）
+	 *  ・@RequestBody で JSON を受け取り、@Valid で項目ごとの入力チェックをする
+	 *  ・@Valid のチェックでエラーがあると、メソッドに入る前に MethodArgumentNotValidException が投げられ、
+	 *    ApiExceptionHandler が「〇行目：…」の形の 400 にして返す
 	 */
 	@PutMapping("/{reportId}/layouts")
 	public ResponseEntity<Void> save(@PathVariable String reportId, @RequestBody @Valid SaveLayoutsRequest request) {
 		reportLayoutService.save(reportId, request.layouts());
-		ResponseEntity<Void> build  = ResponseEntity.ok().build();
-		return build;
-
+		return ResponseEntity.ok().build();
 	}
 
-	/**
-	 * 採番   GET /api/reports/next-id
-	 *  ・アノテーション：@GetMapping("/next-id")
-	 *  ・処理：Service の getNextReportId() を呼ぶ
-	 *  ・戻り値：Map<String, String>。Map.of("reportId", 採番結果) を返す
-	 *      → JSON では { "reportId": "003" } になる
-	 */
+	/** 採番   GET /api/reports/next-id   → { "reportId": "003" } */
 	@GetMapping("/next-id")
 	public Map<String, String> nextReportId() {
 		String resultNo = reportLayoutService.getNextReportId();

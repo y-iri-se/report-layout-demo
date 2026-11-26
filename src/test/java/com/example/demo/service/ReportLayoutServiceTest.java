@@ -41,6 +41,9 @@ class ReportLayoutServiceTest {
 	@Mock
 	ReportLayoutRepository repository; // 偽物の Repository
 
+	@Mock
+	CodeMatrixService codeMatrixService; // 偽物の QR・バーコード作成（Service のコンストラクタに必要）
+
 	@InjectMocks
 	ReportLayoutService service; // 上の偽物を使って、本物の Service を作る
 
@@ -155,6 +158,20 @@ class ReportLayoutServiceTest {
 	    // Assert
 	    assertTrue(
 	            ex.getErrorList().get(0).startsWith("2行目："));
+	}
+
+	/** 帳票ID が 3桁の数字でないと IllegalArgumentException になり、削除も登録もされない */
+	@Test
+	void 登録_帳票IDが3桁の数字でないとエラー() {
+		List<ReportLayoutRequest> requests = List.of(paper());
+
+		IllegalArgumentException ex = assertThrows(
+				IllegalArgumentException.class,
+				() -> service.save("abcd", requests));
+
+		assertEquals("帳票ID は 3桁の数字（001〜999）で指定してください。", ex.getMessage());
+		verify(repository, never()).deleteAllByReportId(anyString());
+		verify(repository, never()).saveAll(anyList());
 	}
 
 	// ===== テスト用の部品を作る補助メソッド =====

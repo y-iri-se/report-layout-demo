@@ -42,18 +42,25 @@ public record ReportLayoutRequest(
 		@DecimalMin("0") @DecimalMax("297")
 		BigDecimal y2,
 
-		
+		// 均等割り：0 以上（0 や未入力は「均等割りなし」）。文字数の目安なので 100 文字分までにしておく
+		@DecimalMin(value = "0", message = "均等割りは 0 以上で入力してください。")
+		@DecimalMax(value = "100", message = "均等割りは 100 以下で入力してください。")
 		BigDecimal justify,
 
 		@Size(max = 50)
 		String fontName,
 
+		// フォントサイズ：PDF に描けるように 1pt 以上
+		@DecimalMin(value = "1", message = "フォントサイズは 1 以上で入力してください。")
 		@Digits(integer = 3, fraction = 1,message = "整数3桁、小数1桁以内で入力してください。")
 		BigDecimal fontSize,
 
 		@Size(max = 30)
 		String format,
 
+		// ライン幅（mm）：0 以上 10 以下
+		@DecimalMin(value = "0", message = "ライン幅は 0 以上で入力してください。")
+		@DecimalMax(value = "10", message = "ライン幅は 10 以下で入力してください。")
 		BigDecimal linewidth,
 
 		@Pattern(
