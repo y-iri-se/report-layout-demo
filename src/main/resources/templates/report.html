@@ -51,7 +51,9 @@
 				<!-- 部品の追加・削除 -->
 				<div class="panel-actions">
 					<button type="button" id="addTextBtn" class="btn btn-sm" disabled>＋ 文字</button>
-					<button type="button" id="addLineBtn" class="btn btn-sm" disabled>＋ 線</button>
+					<button type="button" id="addLineBtn" class="btn btn-sm" disabled>＋ 横線</button>
+					<button type="button" id="addVLineBtn" class="btn btn-sm" disabled>＋ 縦線</button>
+					<button type="button" id="addRepeatBtn" class="btn btn-sm" disabled>＋ 繰り返し</button>
 					<button type="button" id="addQrBtn" class="btn btn-sm" disabled>＋ QR</button>
 					<button type="button" id="addBarcodeBtn" class="btn btn-sm" disabled>＋ バーコード</button>
 					<button type="button" id="deleteBtn" class="btn btn-sm btn-danger" disabled>削除</button>
@@ -60,6 +62,7 @@
 				<!-- 選択中の部品の値。部品の種類に合わない項目は自動で入力不可になる -->
 				<div class="prop-grid">
 					<label for="propItemType">種別</label>
+					<!-- 文字（H・B）を選んだときだけ使う。線・繰り返し枠などの種類は、上の「選択中」の表示で分かる -->
 					<select id="propItemType" disabled>
 						<option value="H1">H1（ヘッダー）</option>
 						<option value="H2">H2（ヘッダー）</option>
@@ -67,13 +70,6 @@
 						<option value="B1">B1（ボディ）</option>
 						<option value="B2">B2（ボディ）</option>
 						<option value="B3">B3（ボディ）</option>
-						<!-- 下は表示専用（文字の種別を線などに変えることはできない） -->
-						<option value="F" disabled>F（用紙設定）</option>
-						<option value="L" disabled>L（線）</option>
-						<option value="CS" disabled>CS（繰り返し）</option>
-						<option value="CE" disabled>CE（繰り返し終了）</option>
-						<option value="QR" disabled>QR（QR コード）</option>
-						<option value="BC" disabled>BC（バーコード）</option>
 					</select>
 
 					<label for="propCodeFormat">コードの種類</label>
@@ -139,10 +135,12 @@
 				<p class="hint">
 					部品をクリックで選択、ドラッグで移動（0.5mm 単位）。<br>
 					線は両端の ○、繰り返し枠は右下の □ をドラッグすると形を変えられます。<br>
+					線の端は水平・垂直に吸い付きます（Shift を押しながらドラッグすると斜めにも引けます）。<br>
 					キーボード：矢印で 0.5mm 移動（Shift で 5mm）、Delete で削除。<br>
 					座標は余白（点線の枠）の左上からの距離です。<br>
 					用紙の向き（A4 縦・横）と余白は、点線の枠をクリックして変えられます。<br>
 					繰り返しで増える部分は薄く表示されます（編集は元の部品で）。<br>
+					繰り返し枠か、枠の中の部品を選んだまま「＋ 文字」などを押すと、枠の中（繰り返される側）に追加されます。<br>
 					均等割りは「文字サイズ何文字分の幅」に文字を並べます。<br>
 					QR・バーコードは出力値を変換し、右下の □ で大きさを変えられます。<br>
 					変更は「登録」するまで DB・PDF には反映されません。

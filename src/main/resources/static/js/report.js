@@ -83,7 +83,9 @@ const dirtyBadge = $('dirtyBadge');
 const overflowBadge = $('overflowBadge');
 const selectionLabel = $('selectionLabel');
 const addTextBtn = $('addTextBtn');
-const addLineBtn = $('addLineBtn');
+const addLineBtn = $('addLineBtn');     // 横線
+const addVLineBtn = $('addVLineBtn');   // 縦線
+const addRepeatBtn = $('addRepeatBtn'); // 繰り返し枠
 const addQrBtn = $('addQrBtn');
 const addBarcodeBtn = $('addBarcodeBtn');
 const deleteBtn = $('deleteBtn');
@@ -307,6 +309,8 @@ function updateButtons() {
 	printBtn.disabled = !loaded || isNew;   // 印刷は DB の内容で行うので、未登録の新規は不可
 	addTextBtn.disabled = !loaded;
 	addLineBtn.disabled = !loaded;
+	addVLineBtn.disabled = !loaded;
+	addRepeatBtn.disabled = !loaded;
 	addQrBtn.disabled = !loaded;
 	addBarcodeBtn.disabled = !loaded;
 }
@@ -724,9 +728,14 @@ function drawSelection() {
 	}
 }
 
-/** 線：両端の ○ をドラッグすると、その端だけ動く */
+/**
+ * 線：両端の ○ をドラッグすると、その端だけ動く
+ *   ・帳票の線はほとんどが横線・縦線なので、標準では水平か垂直に吸い付く
+ *     （もう一方の端から見て、横に大きく動かしたら水平、縦に大きく動かしたら垂直）
+ *   ・Shift を押しながらドラッグすると、好きな角度で引ける
+ */
 function drawLineHandles(item) {
-	[['x', 'y'], ['x2', 'y2']].forEach(([kx, ky]) => {
+	[['x', 'y', 'x2', 'y2'], ['x2', 'y2', 'x', 'y']].forEach(([kx, ky, ox, oy]) => {
 		const handle = new Konva.Circle({
 			x: mmToPx(item[kx]),
 			y: mmToPx(item[ky]),
@@ -738,10 +747,20 @@ function drawLineHandles(item) {
 		});
 		handle.on('mouseenter', () => stage.container().style.cursor = 'crosshair');
 		handle.on('mouseleave', () => stage.container().style.cursor = 'default');
-		handle.on('dragmove', () => {
+		handle.on('dragmove', e => {
 			item[kx] = snap(clamp(pxToMm(handle.x()), 0, PAPER_WIDTH_MM));
 			item[ky] = snap(clamp(pxToMm(handle.y()), 0, PAPER_HEIGHT_MM));
-			handle.position({ x: mmToPx(item[kx]), y: mmToPx(item[ky]) });  // 0.5mm に吸着
+			// 水平・垂直に吸い付ける（Shift を押している間は好きな角度）
+			if (!e.evt?.shiftKey) {
+				const dx = Math.abs(item[kx] - item[ox]);
+				const dy = Math.abs(item[ky] - item[oy]);
+				if (dx >= dy) {
+					item[ky] = item[oy];   // 横に大きい → 水平線（y をもう一方の端にそろえる）
+				} else {
+					item[kx] = item[ox];   // 縦に大きい → 垂直線（x をもう一方の端にそろえる）
+				}
+			}
+			handle.position({ x: mmToPx(item[kx]), y: mmToPx(item[ky]) });  // 0.5mm と水平・垂直に吸着
 			drawContent();    // 線だけ描き直す（ハンドルは uiLayer なので消えない）
 			updatePanel();
 		});
@@ -811,49 +830,158 @@ function moveItem(item, dx, dy) {
 	render();
 }
 
-/** 部品を追加して選択する（行番号は登録時に振り直すので null） */
-function addItem(item) {
-	layouts.push({
+/**
+ * その部品が入っている繰り返し枠を探す
+ *   繰り返されるのは「CS の行と CE の行の間に並んでいる部品」なので、行の並び順で判断する
+ *   ・CS（繰り返し枠）そのものを渡したときは、その枠
+ *   ・ほかの部品は、自分より前を見て、CE より先に CS が見つかれば、その枠の中
+ * @return { cs, csIndex, ceIndex, count }（count = 枠の中の部品の数）。枠の外なら null
+ */
+function repeatBlockOf(item) {
+	const index = item ? layouts.indexOf(item) : -1;
+	if (index < 0) return null;
+
+	let csIndex = -1;
+	if (item.itemType === 'CS') {
+		csIndex = index;
+	} else {
+		for (let i = index - 1; i >= 0; i--) {
+			if (layouts[i].itemType === 'CE') return null;   // 先に枠の終わりがある → 枠の外
+			if (layouts[i].itemType === 'CS') { csIndex = i; break; }
+		}
+	}
+	if (csIndex < 0) return null;
+
+	let ceIndex = layouts.findIndex((it, i) => i > csIndex && it.itemType === 'CE');
+	if (ceIndex < 0) ceIndex = layouts.length;   // CE がまだない（編集途中）ときは最後まで
+	return { cs: layouts[csIndex], csIndex, ceIndex, count: ceIndex - csIndex - 1 };
+}
+
+/**
+ * 部品を追加して選択する（行番号は登録時に振り直すので null）
+ *   ・繰り返し枠か、枠の中の部品を選んでいるときは、その枠の中（CE の直前）に入れる → 繰り返される
+ *   ・それ以外は一番後ろ（枠の外）に入れる
+ */
+function addItem(item, block = repeatBlockOf(selected)) {
+	const newItem = {
 		lineNo: null, itemType: null, valueType: null, outValue: null,
 		x: null, x2: null, y: null, y2: null, justify: null,
 		fontName: null, fontSize: null, format: null, linewidth: null,
 		margin: null, repeatCount: null,
 		...item,
-	});
-	selected = layouts[layouts.length - 1];
+	};
+	if (block) {
+		layouts.splice(block.ceIndex, 0, newItem);
+	} else {
+		layouts.push(newItem);
+	}
+	selected = newItem;
 	setDirty(true);
 	render();
 }
 
+// ----- 追加ボタン：枠の中に入れるときは、枠の 1行目に収まる位置・大きさにする -----
+
 function addText() {
+	const block = repeatBlockOf(selected);
+	if (block) {
+		const { cs, count } = block;
+		addItem({
+			itemType: 'B1', valueType: 'f', outValue: '新しい文字',
+			x: Math.min(cs.x + 2 + count * 30, cs.x2 - 10), y: cs.y + 1.5,   // 横に 30mm ずつ並べる
+			fontName: 'MS明朝', fontSize: DEFAULT_FONT_PT,
+		}, block);
+		return;
+	}
 	const offset = (layouts.length % 10) * 5;   // 続けて追加しても重ならないように少しずらす
 	addItem({
 		itemType: 'H1', valueType: 'f', outValue: '新しい文字',
 		x: 20, y: 40 + offset, fontName: 'MS明朝', fontSize: DEFAULT_FONT_PT,
-	});
+	}, null);
 }
 
+/** 横線：長さ 60mm。枠の中なら、枠の下の辺に沿った区切り線（明細の行の下線） */
 function addLine() {
+	const block = repeatBlockOf(selected);
+	if (block) {
+		const { cs } = block;
+		addItem({ itemType: 'L', x: cs.x, y: cs.y2, x2: cs.x2, y2: cs.y2, linewidth: 0.1 }, block);
+		return;
+	}
 	const offset = (layouts.length % 10) * 5;
-	addItem({ itemType: 'L', x: 20, y: 50 + offset, x2: 80, y2: 50 + offset, linewidth: 0.3 });
+	addItem({ itemType: 'L', x: 20, y: 50 + offset, x2: 80, y2: 50 + offset, linewidth: 0.3 }, null);
 }
 
-/** QR コード：25mm 四方 */
+/** 縦線：長さ 40mm（続けて追加しても重ならないよう、横に少しずつずらす）。枠の中なら、枠の高さの縦線 */
+function addVLine() {
+	const block = repeatBlockOf(selected);
+	if (block) {
+		const { cs, count } = block;
+		const x = Math.min(cs.x + 20 + count * 5, cs.x2);
+		addItem({ itemType: 'L', x, y: cs.y, x2: x, y2: cs.y2, linewidth: 0.1 }, block);
+		return;
+	}
+	const offset = (layouts.length % 10) * 5;
+	addItem({ itemType: 'L', x: 20 + offset, y: 50, x2: 20 + offset, y2: 90, linewidth: 0.3 }, null);
+}
+
+/** QR コード：25mm 四方。枠の中なら、枠の高さに収まる大きさ */
 function addQr() {
+	const block = repeatBlockOf(selected);
+	if (block) {
+		const { cs } = block;
+		const size = Math.max(Math.min(cs.y2 - cs.y - 1, 25), 3);
+		addItem({
+			itemType: 'QR', valueType: 'f', outValue: 'https://example.com',
+			x: cs.x + 2, y: cs.y + 0.5, x2: cs.x + 2 + size, y2: cs.y + 0.5 + size,
+		}, block);
+		return;
+	}
 	const offset = (layouts.length % 10) * 5;
 	addItem({
 		itemType: 'QR', valueType: 'f', outValue: 'https://example.com',
 		x: 20, y: 60 + offset, x2: 45, y2: 85 + offset,
-	});
+	}, null);
 }
 
-/** バーコード：CODE128、幅 60mm × 高さ 15mm（QR と続けて追加しても重ならないよう右に置く） */
+/** バーコード：CODE128、幅 60mm × 高さ 15mm（QR と続けて追加しても重ならないよう右に置く）。枠の中なら枠の高さに収める */
 function addBarcode() {
+	const block = repeatBlockOf(selected);
+	if (block) {
+		const { cs } = block;
+		addItem({
+			itemType: 'BC', valueType: 'f', outValue: '1234567890', format: 'code128',
+			x: cs.x + 2, y: cs.y + 0.5, x2: Math.min(cs.x + 42, cs.x2), y2: Math.max(cs.y2 - 0.5, cs.y + 1.5),
+		}, block);
+		return;
+	}
 	const offset = (layouts.length % 10) * 5;
 	addItem({
 		itemType: 'BC', valueType: 'f', outValue: '1234567890', format: 'code128',
 		x: 55, y: 60 + offset, x2: 115, y2: 75 + offset,
-	});
+	}, null);
+}
+
+/**
+ * 繰り返し枠（CS と CE の組）を追加する
+ *   ・枠は 幅 140mm × 高さ 8mm（＝1行 8mm）、下に 5回
+ *   ・繰り返しの入れ子はできないので、どこを選んでいても一番後ろ（ほかの枠の外）に追加する
+ *   ・追加した枠を選んだ状態になるので、続けて「＋ 文字」などを押すと枠の中に入る
+ */
+function addRepeat() {
+	const offset = (layouts.length % 10) * 5;
+	const cs = {
+		lineNo: null, itemType: 'CS', valueType: null, outValue: null,
+		x: 10, y: 60 + offset, x2: 150, y2: 68 + offset, justify: null,
+		fontName: null, fontSize: null, format: null, linewidth: null,
+		margin: null, repeatCount: '0,5,0,0',
+	};
+	const ce = { ...cs, itemType: 'CE', x: null, y: null, x2: null, y2: null, repeatCount: null };
+	layouts.push(cs, ce);
+	selected = cs;
+	setDirty(true);
+	render();
+	showToast('繰り返し枠を追加しました。枠を選んだまま「＋ 文字」などを押すと、枠の中（繰り返される側）に入ります');
 }
 
 /** 選択中の部品を削除。CS（繰り返し開始）を消すときは対応する CE も消す */
@@ -898,7 +1026,8 @@ function updatePanel() {
 		} else if (key === 'orientation') {
 			input.value = enabled ? (selected.format === 'landscape' ? 'landscape' : 'portrait') : '';
 		} else if (key === 'itemType') {
-			input.value = selected?.itemType ?? '';   // 線などでも種別は表示だけする
+			// 文字のときだけ種別を表示する（線・繰り返し枠などは選択肢にないので空にする）
+			input.value = enabled ? selected.itemType : '';
 		} else {
 			input.value = enabled ? (selected[key] ?? '') : '';
 		}
@@ -915,7 +1044,10 @@ function updateSelectionLabel() {
 		return;
 	}
 	const names = { F: '用紙設定', L: '線', CS: '繰り返し枠', CE: '繰り返し終了', QR: 'QR コード', BC: 'バーコード' };
-	selectionLabel.textContent = names[selected.itemType] ?? `文字（${selected.itemType}）`;
+	const name = names[selected.itemType] ?? `文字（${selected.itemType}）`;
+	// 繰り返し枠の中の部品には「・繰り返し」を付けて、繰り返される側だと分かるようにする
+	const inRepeat = selected.itemType !== 'CS' && repeatBlockOf(selected);
+	selectionLabel.textContent = inRepeat ? `${name}・繰り返し` : name;
 	selectionLabel.classList.remove('muted');
 }
 
@@ -1028,6 +1160,8 @@ searchBtn.addEventListener('click', searchLayouts);
 printBtn.addEventListener('click', openPdfPreview);
 addTextBtn.addEventListener('click', addText);
 addLineBtn.addEventListener('click', addLine);
+addVLineBtn.addEventListener('click', addVLine);
+addRepeatBtn.addEventListener('click', addRepeat);
 addQrBtn.addEventListener('click', addQr);
 addBarcodeBtn.addEventListener('click', addBarcode);
 deleteBtn.addEventListener('click', deleteSelected);
